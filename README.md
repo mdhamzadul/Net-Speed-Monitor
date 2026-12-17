@@ -3,7 +3,8 @@
 A lightweight, native Windows 11/10 network speed monitor that docks directly inside your Windows Taskbar—inspired by the classic NetSpeedMonitor.
 
 ## 1-Click Download
-- **[Download NetSpeedMonitor.exe (Latest Release)](https://github.com/mdhamzadul/Net-Speed-Monitor/releases/latest/download/NetSpeedMonitor.exe)** — Single standalone executable (~40 KB), no installer or external runtime required.
+- **[Download Installer — NetSpeedMonitor_Setup.exe (Recommended)](https://github.com/mdhamzadul/Net-Speed-Monitor/releases/latest/download/NetSpeedMonitor_Setup.exe)** — Classic Windows Setup Wizard (`Next -> Install -> Finish`) with Start Menu shortcut, auto-start, and Windows Uninstall support.
+- **[Download Portable — NetSpeedMonitor.exe](https://github.com/mdhamzadul/Net-Speed-Monitor/releases/latest/download/NetSpeedMonitor.exe)** — Single standalone executable (~40 KB), no installer required.
 
 ## Features
 - **Taskbar-Docked Live Speed Bar:** Sits cleanly inside the Windows Taskbar next to the system tray, auto-matching your taskbar's light or dark background.

@@ -27,3 +27,24 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "Built: $outExe"
+
+$setupSrc = Join-Path $PSScriptRoot "installer\Setup.cs"
+if (Test-Path $setupSrc) {
+    $outSetup = Join-Path $outDir "NetSpeedMonitor_Setup.exe"
+    & $csc `
+        /nologo `
+        /target:winexe `
+        /optimize+ `
+        /out:$outSetup `
+        /reference:System.dll `
+        /reference:System.Drawing.dll `
+        /reference:System.Windows.Forms.dll `
+        /resource:"$outExe,NetSpeedMonitor.exe" `
+        $setupSrc
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Setup compilation failed with exit code $LASTEXITCODE"
+    }
+
+    Write-Host "Built: $outSetup"
+}
