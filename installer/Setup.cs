@@ -45,6 +45,7 @@ namespace NetSpeedMonitorSetup
                 "NetSpeedMonitor");
 
             Text = AppName + " Setup";
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = true;

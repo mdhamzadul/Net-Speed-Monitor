@@ -55,6 +55,7 @@ namespace NetSpeedMonitor
             _onApply = onApply;
 
             Text = "Net Speed Monitor - Configuration";
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;

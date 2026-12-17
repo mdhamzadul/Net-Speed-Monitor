@@ -9,6 +9,8 @@ $outDir = Join-Path $PSScriptRoot "dist"
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
 $outExe = Join-Path $outDir "NetSpeedMonitor.exe"
+$iconPath = Join-Path $PSScriptRoot "assets\app.ico"
+$iconArg = if (Test-Path $iconPath) { "/win32icon:$iconPath" } else { $null }
 $srcFiles = Get-ChildItem (Join-Path $PSScriptRoot "src\*.cs") | ForEach-Object { $_.FullName }
 
 & $csc `
@@ -20,6 +22,7 @@ $srcFiles = Get-ChildItem (Join-Path $PSScriptRoot "src\*.cs") | ForEach-Object 
     /reference:System.Drawing.dll `
     /reference:System.Web.Extensions.dll `
     /reference:System.Windows.Forms.dll `
+    $iconArg `
     $srcFiles
 
 if ($LASTEXITCODE -ne 0) {
@@ -40,6 +43,7 @@ if (Test-Path $setupSrc) {
         /reference:System.Drawing.dll `
         /reference:System.Windows.Forms.dll `
         /resource:"$outExe,NetSpeedMonitor.exe" `
+        $iconArg `
         $setupSrc
 
     if ($LASTEXITCODE -ne 0) {
