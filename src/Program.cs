@@ -72,6 +72,7 @@ namespace NetSpeedMonitor
         private string _dlText = "0 B/s";
         private string _ulText = "0 B/s";
         private Color _resolvedBg = Color.FromArgb(24, 24, 28);
+        private bool _updateCheckInProgress;
 
         public SpeedBarForm()
         {
@@ -107,6 +108,7 @@ namespace NetSpeedMonitor
             _timer.Tick += (s, e) => TickUpdate();
             _timer.Start();
             TickUpdate();
+            MaybeAutoCheckForUpdates();
         }
 
         protected override CreateParams CreateParams
@@ -229,6 +231,53 @@ namespace NetSpeedMonitor
             }
 
             Invalidate();
+            MaybeAutoCheckForUpdates();
+        }
+
+        private void MaybeAutoCheckForUpdates()
+        {
+            if (_updateCheckInProgress || !Updater.ShouldAutoCheck(_config)) return;
+            _updateCheckInProgress = true;
+
+            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    UpdateCheckResult result = Updater.CheckForUpdate();
+                    if (result.Status == UpdateCheckStatus.UpdateAvailable)
+                    {
+                        string err;
+                        if (Updater.DownloadAndApplyUpdate(result.DownloadUrl, out err))
+                        {
+                            BeginInvoke((Action)(() =>
+                            {
+                                _config.LastUpdateCheckUtc = DateTime.UtcNow;
+                                _config.Save();
+                                Application.Exit();
+                            }));
+                            return;
+                        }
+                    }
+
+                    BeginInvoke((Action)(() =>
+                    {
+                        if (result.Status != UpdateCheckStatus.Error)
+                        {
+                            _config.LastUpdateCheckUtc = DateTime.UtcNow;
+                            _config.Save();
+                        }
+                        _updateCheckInProgress = false;
+                    }));
+                }
+                catch
+                {
+                    try
+                    {
+                        BeginInvoke((Action)(() => { _updateCheckInProgress = false; }));
+                    }
+                    catch { }
+                }
+            });
         }
 
         private void SyncWithTaskbar()
@@ -470,6 +519,7 @@ namespace NetSpeedMonitor
         [STAThread]
         private static void Main()
         {
+            Updater.CleanupOldUpdateFiles();
             NativeMethods.SetProcessDPIAware();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);

@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Net.NetworkInformation;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace NetSpeedMonitor
@@ -24,6 +25,9 @@ namespace NetSpeedMonitor
 
         private ComboBox _ifaceCombo;
         private CheckBox _autoStartCheck;
+        private CheckBox _autoUpdateCheck;
+        private Button _checkUpdateBtn;
+        private Label _updateStatusLbl;
 
         private NumericUpDown _offsetNum;
         private NumericUpDown _fontSizeNum;
@@ -112,7 +116,7 @@ namespace NetSpeedMonitor
             _ifaceCombo.SelectedIndex = selectedIdx;
             page.Controls.Add(_ifaceCombo);
 
-            y += 38;
+            y += 34;
             _autoStartCheck = new CheckBox
             {
                 Text = "Start automatically with Windows",
@@ -122,17 +126,46 @@ namespace NetSpeedMonitor
             };
             page.Controls.Add(_autoStartCheck);
 
+            y += 28;
+            _autoUpdateCheck = new CheckBox
+            {
+                Text = "Auto-update every 7 days",
+                Location = new Point(150, y),
+                AutoSize = true,
+                Checked = _working.AutoUpdate
+            };
+            page.Controls.Add(_autoUpdateCheck);
+
+            y += 28;
+            _checkUpdateBtn = new Button
+            {
+                Text = "Check for Updates",
+                Location = new Point(150, y - 2),
+                Size = new Size(130, 26)
+            };
+            _checkUpdateBtn.Click += (s, e) => CheckForUpdatesManually();
+            page.Controls.Add(_checkUpdateBtn);
+
+            _updateStatusLbl = new Label
+            {
+                Text = "v" + Updater.CurrentVersion,
+                Location = new Point(288, y + 3),
+                AutoSize = true,
+                ForeColor = Color.FromArgb(90, 96, 106)
+            };
+            page.Controls.Add(_updateStatusLbl);
+
             var aboutBox = new GroupBox
             {
                 Text = "About Me",
-                Location = new Point(14, 118),
-                Size = new Size(360, 128)
+                Location = new Point(14, 144),
+                Size = new Size(360, 112)
             };
 
             var nameLbl = new Label
             {
                 Text = "Hamza",
-                Location = new Point(14, 26),
+                Location = new Point(14, 22),
                 AutoSize = true,
                 Font = new Font("Segoe UI", 10.5f, FontStyle.Bold)
             };
@@ -143,14 +176,14 @@ namespace NetSpeedMonitor
                 "LinkedIn",
                 Color.FromArgb(10, 102, 194),
                 "in",
-                14, 62,
+                14, 56,
                 "https://www.linkedin.com/in/md-hamzadul-islam-29b1691b5/",
                 tip);
             var ghBtn = CreateSocialButton(
                 "GitHub Repo",
                 Color.FromArgb(36, 41, 47),
                 "GH",
-                140, 62,
+                140, 56,
                 "https://github.com/mdhamzadul/Net-Speed-Monitor",
                 tip);
 
@@ -460,6 +493,78 @@ namespace NetSpeedMonitor
             });
         }
 
+        private void CheckForUpdatesManually()
+        {
+            _checkUpdateBtn.Enabled = false;
+            _updateStatusLbl.Text = "Checking...";
+            _updateStatusLbl.ForeColor = Color.FromArgb(90, 96, 106);
+
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                UpdateCheckResult result = Updater.CheckForUpdate();
+                if (IsDisposed) return;
+
+                try
+                {
+                    BeginInvoke((Action)(() =>
+                    {
+                        if (IsDisposed) return;
+
+                        if (result.Status == UpdateCheckStatus.UpdateAvailable)
+                        {
+                            _updateStatusLbl.Text = "Updating to v" + result.LatestVersion + "...";
+                            _updateStatusLbl.ForeColor = Color.FromArgb(0, 102, 204);
+
+                            ThreadPool.QueueUserWorkItem(__ =>
+                            {
+                                string err;
+                                bool ok = Updater.DownloadAndApplyUpdate(result.DownloadUrl, out err);
+                                if (IsDisposed) return;
+                                try
+                                {
+                                    BeginInvoke((Action)(() =>
+                                    {
+                                        if (IsDisposed) return;
+                                        if (ok)
+                                        {
+                                            _working.LastUpdateCheckUtc = DateTime.UtcNow;
+                                            _working.Save();
+                                            Application.Exit();
+                                        }
+                                        else
+                                        {
+                                            _checkUpdateBtn.Enabled = true;
+                                            _updateStatusLbl.Text = "Update failed";
+                                            _updateStatusLbl.ForeColor = Color.FromArgb(196, 43, 28);
+                                            MessageBox.Show(this, "Could not apply update:\n" + err, "Update", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                                        }
+                                    }));
+                                }
+                                catch { }
+                            });
+                            return;
+                        }
+
+                        _checkUpdateBtn.Enabled = true;
+                        if (result.Status == UpdateCheckStatus.UpToDate || result.Status == UpdateCheckStatus.NoReleases)
+                        {
+                            _working.LastUpdateCheckUtc = DateTime.UtcNow;
+                            _working.Save();
+                            _updateStatusLbl.Text = "Up to date (v" + Updater.CurrentVersion + ")";
+                            _updateStatusLbl.ForeColor = Color.FromArgb(16, 124, 16);
+                        }
+                        else
+                        {
+                            _updateStatusLbl.Text = "Check failed";
+                            _updateStatusLbl.ForeColor = Color.FromArgb(196, 43, 28);
+                            MessageBox.Show(this, "Could not check for updates:\n" + result.ErrorMessage, "Update", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        }
+                    }));
+                }
+                catch { }
+            });
+        }
+
         private void ApplyChanges()
         {
             var selectedIface = _ifaceCombo.SelectedItem as ComboItem;
@@ -468,6 +573,7 @@ namespace NetSpeedMonitor
             _working.UpdateIntervalMs = 1250;
             _working.DecimalPlaces = 1;
             _working.AutoStart = _autoStartCheck.Checked;
+            _working.AutoUpdate = _autoUpdateCheck.Checked;
 
             _working.DockToTaskbar = true;
             _working.TaskbarOffsetPx = (int)_offsetNum.Value;

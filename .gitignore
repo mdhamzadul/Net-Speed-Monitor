@@ -1,0 +1,10 @@
+dist/
+_local/
+Clean_App/
+*.exe
+*.msi
+*.old
+*.new
+bin/
+obj/
+.vs/

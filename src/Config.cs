@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -30,6 +31,8 @@ namespace NetSpeedMonitor
         public int UpdateIntervalMs = 1250;
         public int DecimalPlaces = 1;
         public bool AutoStart = true;
+        public bool AutoUpdate = true;
+        public DateTime LastUpdateCheckUtc = DateTime.MinValue;
 
         public bool DockToTaskbar = true;
         public int TaskbarOffsetPx = -8;
@@ -99,6 +102,8 @@ namespace NetSpeedMonitor
                 cfg.UploadColor = GetColor(map, "UploadColor", cfg.UploadColor);
                 cfg.DownloadColor = GetColor(map, "DownloadColor", cfg.DownloadColor);
                 cfg.TextColor = GetColor(map, "TextColor", cfg.TextColor);
+                cfg.AutoUpdate = GetBool(map, "AutoUpdate", cfg.AutoUpdate);
+                cfg.LastUpdateCheckUtc = GetDateTimeUtc(map, "LastUpdateCheckUtc", cfg.LastUpdateCheckUtc);
             }
             catch
             {
@@ -132,7 +137,9 @@ namespace NetSpeedMonitor
                 "BackgroundColor=" + ColorTranslator.ToHtml(BackgroundColor),
                 "UploadColor=" + ColorTranslator.ToHtml(UploadColor),
                 "DownloadColor=" + ColorTranslator.ToHtml(DownloadColor),
-                "TextColor=" + ColorTranslator.ToHtml(TextColor)
+                "TextColor=" + ColorTranslator.ToHtml(TextColor),
+                "AutoUpdate=" + AutoUpdate,
+                "LastUpdateCheckUtc=" + (LastUpdateCheckUtc == DateTime.MinValue ? string.Empty : LastUpdateCheckUtc.ToString("O"))
             };
 
             File.WriteAllLines(ConfigPath, lines);
@@ -218,6 +225,18 @@ namespace NetSpeedMonitor
             if (m.TryGetValue(k, out v))
             {
                 try { return ColorTranslator.FromHtml(v); } catch { }
+            }
+            return def;
+        }
+
+        private static DateTime GetDateTimeUtc(Dictionary<string, string> m, string k, DateTime def)
+        {
+            string v;
+            DateTime parsed;
+            if (m.TryGetValue(k, out v) && !string.IsNullOrEmpty(v) &&
+                DateTime.TryParse(v, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out parsed))
+            {
+                return parsed.ToUniversalTime();
             }
             return def;
         }

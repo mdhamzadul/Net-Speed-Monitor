@@ -18,6 +18,7 @@ $srcFiles = Get-ChildItem (Join-Path $PSScriptRoot "src\*.cs") | ForEach-Object 
     /out:$outExe `
     /reference:System.dll `
     /reference:System.Drawing.dll `
+    /reference:System.Web.Extensions.dll `
     /reference:System.Windows.Forms.dll `
     $srcFiles
 
