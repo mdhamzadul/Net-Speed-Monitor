@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Reflection;
 using System.Threading;
@@ -74,6 +75,30 @@ namespace NetSpeedMonitorSetup
                 Location = new Point(16, 90),
                 Size = new Size(120, 40)
             });
+
+            sidebar.Controls.Add(new Panel
+            {
+                Location = new Point(16, 200),
+                Size = new Size(116, 1),
+                BackColor = Color.FromArgb(46, 66, 96)
+            });
+            sidebar.Controls.Add(new Label
+            {
+                Text = "About Me",
+                ForeColor = Color.FromArgb(165, 185, 210),
+                Font = new Font("Segoe UI", 8f, FontStyle.Bold),
+                Location = new Point(16, 210),
+                AutoSize = true
+            });
+            sidebar.Controls.Add(new Label
+            {
+                Text = "Hamza",
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
+                Location = new Point(16, 228),
+                AutoSize = true
+            });
+            sidebar.Controls.Add(CreateLinkedInButton(16, 256));
             Controls.Add(sidebar);
 
             _contentPanel = new Panel
@@ -114,6 +139,48 @@ namespace NetSpeedMonitorSetup
             Controls.Add(footer);
 
             ShowStep(0);
+        }
+
+        private static Button CreateLinkedInButton(int x, int y)
+        {
+            const string linkedInUrl = "https://www.linkedin.com/in/md-hamzadul-islam-29b1691b5/";
+
+            var bmp = new Bitmap(18, 18);
+            using (Graphics g = Graphics.FromImage(bmp))
+            using (var bgBrush = new SolidBrush(Color.FromArgb(10, 102, 194)))
+            using (var fgBrush = new SolidBrush(Color.White))
+            using (var f = new Font("Segoe UI", 7.2f, FontStyle.Bold))
+            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                g.FillRectangle(bgBrush, 0, 0, 17, 17);
+                g.DrawString("in", f, fgBrush, new RectangleF(0, 0, 18, 18), sf);
+            }
+
+            var btn = new Button
+            {
+                Text = " LinkedIn",
+                Image = bmp,
+                ImageAlign = ContentAlignment.MiddleLeft,
+                TextImageRelation = TextImageRelation.ImageBeforeText,
+                Location = new Point(x, y),
+                Size = new Size(116, 30),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(30, 48, 76),
+                ForeColor = Color.White,
+                Cursor = Cursors.Hand
+            };
+            btn.FlatAppearance.BorderColor = Color.FromArgb(60, 86, 122);
+            btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(40, 64, 100);
+            btn.Click += (s, e) =>
+            {
+                try { Process.Start(new ProcessStartInfo(linkedInUrl) { UseShellExecute = true }); } catch { }
+            };
+
+            var tip = new ToolTip();
+            tip.SetToolTip(btn, linkedInUrl);
+            return btn;
         }
 
         private void ShowStep(int step)
